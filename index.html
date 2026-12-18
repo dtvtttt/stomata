@@ -1,0 +1,1635 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mô phỏng Trao đổi khí qua Khí khổng</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f3f7f5;
+      color: #132a23;
+    }
+    /* Custom range slider */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: #dce8e2;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #059669;
+      border: 3px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(5, 150, 105, 0.45);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+    }
+    input[type="range"].slider-amber::-webkit-slider-thumb {
+      background: #d97706;
+      box-shadow: 0 2px 6px rgba(217, 119, 6, 0.45);
+    }
+    input[type="range"].slider-sky::-webkit-slider-thumb {
+      background: #0284c7;
+      box-shadow: 0 2px 6px rgba(2, 132, 199, 0.45);
+    }
+    input[type="range"].slider-rose::-webkit-slider-thumb {
+      background: #e11d48;
+      box-shadow: 0 2px 6px rgba(225, 29, 72, 0.45);
+    }
+    .glass-badge {
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+    canvas {
+      display: block;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <!-- Header -->
+  <header class="bg-white border-b border-emerald-100 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white shadow-md shrink-0">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 3C7 3 3 7.5 3 12s4 9 9 9 9-4.5 9-9-4-9-9-9z" stroke-opacity="0.35"/>
+            <path d="M12 5c-2.5 2-4 4.5-4 7s1.5 5 4 7c2.5-2 4-4.5 4-7s-1.5-5-4-7z" fill="currentColor" fill-opacity="0.2"/>
+            <ellipse cx="12" cy="12" rx="2.2" ry="4.8" fill="#ffffff"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">Mô phỏng Trao đổi khí qua Khí khổng</h1>
+          <p class="text-xs text-slate-500">Cơ chế đóng mở khí khổng, quang hợp, hô hấp &amp; thoát hơi nước ở thực vật</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="btnTabSim" type="button" class="px-3.5 py-1.5 rounded-lg text-sm font-semibold bg-emerald-600 text-white shadow-sm transition">
+          Mô phỏng
+        </button>
+        <button id="btnTabQuiz" type="button" class="px-3.5 py-1.5 rounded-lg text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+          Kiểm tra nhanh (4 câu)
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5">
+    <!-- Simulator View -->
+    <section id="viewSimulator" class="space-y-5">
+      <!-- Scenario Presets -->
+      <div class="bg-white rounded-2xl border border-emerald-100 p-3.5 sm:p-4 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+          <span class="text-xs font-bold uppercase tracking-wider text-emerald-700">Kịch bản môi trường nhanh</span>
+          <span class="text-xs text-slate-500">Chọn kịch bản hoặc tự kéo thanh trượt bên dưới</span>
+        </div>
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+          <button type="button" data-preset="sunny" class="preset-btn flex items-center gap-2.5 p-2.5 rounded-xl border-2 border-emerald-500 bg-emerald-50 text-left transition hover:shadow-sm">
+            <span class="text-xl" aria-hidden="true">☀️</span>
+            <div class="min-w-0">
+              <div class="text-sm font-bold text-slate-900 truncate">Ban ngày nắng đẹp</div>
+              <div class="text-xs text-slate-600 truncate">Mở rộng · Quang hợp mạnh</div>
+            </div>
+          </button>
+          <button type="button" data-preset="night" class="preset-btn flex items-center gap-2.5 p-2.5 rounded-xl border-2 border-slate-200 bg-white text-left transition hover:border-indigo-300 hover:bg-indigo-50/40">
+            <span class="text-xl" aria-hidden="true">🌙</span>
+            <div class="min-w-0">
+              <div class="text-sm font-bold text-slate-900 truncate">Ban đêm (Tối)</div>
+              <div class="text-xs text-slate-600 truncate">Đóng kín · Chỉ hô hấp</div>
+            </div>
+          </button>
+          <button type="button" data-preset="drought" class="preset-btn flex items-center gap-2.5 p-2.5 rounded-xl border-2 border-slate-200 bg-white text-left transition hover:border-amber-300 hover:bg-amber-50/40">
+            <span class="text-xl" aria-hidden="true">🏜️</span>
+            <div class="min-w-0">
+              <div class="text-sm font-bold text-slate-900 truncate">Khô hạn (Thiếu nước)</div>
+              <div class="text-xs text-slate-600 truncate">Đóng chống mất nước</div>
+            </div>
+          </button>
+          <button type="button" data-preset="cloudy" class="preset-btn flex items-center gap-2.5 p-2.5 rounded-xl border-2 border-slate-200 bg-white text-left transition hover:border-sky-300 hover:bg-sky-50/40">
+            <span class="text-xl" aria-hidden="true">⛅</span>
+            <div class="min-w-0">
+              <div class="text-sm font-bold text-slate-900 truncate">Trời râm mát</div>
+              <div class="text-xs text-slate-600 truncate">Mở vừa · Trao đổi nhẹ</div>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Main Grid: Canvas + Controls -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <!-- Left/Center: Interactive Simulation Stage (8 cols) -->
+        <div class="lg:col-span-8 space-y-4">
+          <div class="bg-white rounded-2xl border border-emerald-100 shadow-sm overflow-hidden">
+            <!-- Stage Toolbar -->
+            <div class="px-4 py-3 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 bg-slate-50/70">
+              <div class="inline-flex rounded-xl bg-slate-200/80 p-1">
+                <button id="btnViewSurface" type="button" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-white text-emerald-700 shadow-sm transition">
+                  Nhìn từ bề mặt lá
+                </button>
+                <button id="btnViewCross" type="button" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition">
+                  Mặt cắt ngang lá
+                </button>
+              </div>
+
+              <div class="flex items-center gap-2 flex-wrap">
+                <label class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 cursor-pointer select-none bg-white border border-slate-200 px-2.5 py-1.5 rounded-lg">
+                  <input id="chkLabels" type="checkbox" checked class="accent-emerald-600 w-3.5 h-3.5 rounded" />
+                  <span>Chú thích</span>
+                </label>
+                <button id="btnSpeed" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 transition">
+                  Tốc độ: 1x
+                </button>
+                <button id="btnPlayPause" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition flex items-center gap-1.5">
+                  <span id="playPauseIcon">⏸</span>
+                  <span id="playPauseText">Tạm dừng</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Canvas Container -->
+            <div class="relative w-full h-[380px] sm:h-[450px] bg-[#0b1f1a] overflow-hidden select-none">
+              <canvas id="simCanvas" class="w-full h-full"></canvas>
+
+              <!-- Floating Status Overlay (top-left) -->
+              <div class="absolute top-3 left-3 flex flex-wrap items-center gap-2 pointer-events-none">
+                <div id="badgeState" class="glass-badge px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/90 text-white shadow">
+                  Khí khổng: Mở rộng (84%)
+                </div>
+                <div id="badgeProcess" class="glass-badge px-3 py-1 rounded-full text-xs font-semibold bg-slate-900/75 text-amber-300 border border-white/15">
+                  Quang hợp chiếm ưu thế
+                </div>
+              </div>
+
+              <!-- Legend Overlay (bottom) -->
+              <div class="absolute bottom-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+                <div class="glass-badge bg-slate-950/75 border border-white/15 rounded-xl px-3 py-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-100">
+                  <span class="inline-flex items-center gap-1.5">
+                    <span class="w-3 h-3 rounded-full bg-amber-400 shadow-[0_0_8px_#fbbf24]"></span>
+                    <span><strong>CO₂</strong> (Cacbon đioxit)</span>
+                  </span>
+                  <span class="inline-flex items-center gap-1.5">
+                    <span class="w-3 h-3 rounded-full bg-sky-400 shadow-[0_0_8px_#38bdf8]"></span>
+                    <span><strong>O₂</strong> (Oxi)</span>
+                  </span>
+                  <span class="inline-flex items-center gap-1.5">
+                    <span class="w-3 h-3 rounded-full bg-teal-300 shadow-[0_0_8px_#5eead4]"></span>
+                    <span><strong>H₂O</strong> (Hơi nước)</span>
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Mechanism Explanation Card -->
+          <div class="bg-white rounded-2xl border border-emerald-100 p-4 sm:p-5 shadow-sm">
+            <div class="flex items-start gap-3">
+              <div class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0 mt-0.5 font-bold text-lg">
+                🔬
+              </div>
+              <div class="space-y-1.5 min-w-0">
+                <h2 class="text-sm sm:text-base font-bold text-slate-900" id="mechTitle">Cơ chế hiện tại: Khí khổng mở rộng nhờ tế bào trương nước</h2>
+                <p class="text-sm text-slate-600 leading-relaxed" id="mechDesc">
+                  Khi có ánh sáng và đủ nước, tế bào khí khổng tích lũy ion K⁺ và hút nước vào không bào. Do thành ngoài mỏng hơn thành trong dày, thành ngoài căng mạnh và kéo thành trong uốn cong ra ngoài, làm khe khí khổng mở rộng. Khí CO₂ khuếch tán vào lá cho quang hợp, còn O₂ và hơi nước thoát ra ngoài.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Real-time Chart -->
+          <div class="bg-white rounded-2xl border border-emerald-100 p-4 sm:p-5 shadow-sm">
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">Biểu đồ diễn biến theo thời gian thực</h3>
+                <p class="text-xs text-slate-500">Theo dõi độ mở khí khổng và cường độ trao đổi khí khi bạn thay đổi môi trường</p>
+              </div>
+              <button id="btnResetChart" type="button" class="text-xs font-semibold text-emerald-700 hover:text-emerald-800 bg-emerald-50 hover:bg-emerald-100 px-2.5 py-1 rounded-lg transition">
+                Xóa đồ thị
+              </button>
+            </div>
+            <div class="relative h-56 w-full">
+              <canvas id="telemetryChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Controls & Live Readouts (4 cols) -->
+        <div class="lg:col-span-4 space-y-4">
+          <!-- Environmental Sliders -->
+          <div class="bg-white rounded-2xl border border-emerald-100 p-4 sm:p-5 shadow-sm space-y-5">
+            <h2 class="text-sm font-bold uppercase tracking-wider text-emerald-800 flex items-center gap-2">
+              <span>⚙️</span> Điều chỉnh yếu tố môi trường
+            </h2>
+
+            <!-- Light -->
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between">
+                <label for="sliderLight" class="text-sm font-semibold text-slate-800 flex items-center gap-1.5">
+                  <span>☀️</span> Cường độ ánh sáng
+                </label>
+                <span id="valLight" class="text-sm font-bold text-amber-600 bg-amber-50 px-2 py-0.5 rounded-md">85%</span>
+              </div>
+              <input id="sliderLight" type="range" min="0" max="100" value="85" class="slider-amber" />
+              <div class="flex justify-between text-[11px] text-slate-400">
+                <span>Tối (0%)</span>
+                <span>Râm (40%)</span>
+                <span>Nắng gắt (100%)</span>
+              </div>
+            </div>
+
+            <!-- Water / Soil Moisture -->
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between">
+                <label for="sliderWater" class="text-sm font-semibold text-slate-800 flex items-center gap-1.5">
+                  <span>💧</span> Lượng nước (Độ ẩm đất)
+                </label>
+                <span id="valWater" class="text-sm font-bold text-sky-600 bg-sky-50 px-2 py-0.5 rounded-md">80%</span>
+              </div>
+              <input id="sliderWater" type="range" min="0" max="100" value="80" class="slider-sky" />
+              <div class="flex justify-between text-[11px] text-slate-400">
+                <span>Khô hạn (0%)</span>
+                <span>Đủ ẩm (60%)</span>
+                <span>Dồi dào (100%)</span>
+              </div>
+            </div>
+
+            <!-- Temperature -->
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between">
+                <label for="sliderTemp" class="text-sm font-semibold text-slate-800 flex items-center gap-1.5">
+                  <span>🌡️</span> Nhiệt độ môi trường
+                </label>
+                <span id="valTemp" class="text-sm font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-md">26°C</span>
+              </div>
+              <input id="sliderTemp" type="range" min="10" max="45" value="26" class="slider-rose" />
+              <div class="flex justify-between text-[11px] text-slate-400">
+                <span>Lạnh (10°C)</span>
+                <span>Tối ưu (25°C)</span>
+                <span>Nóng gắt (45°C)</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Live Physiological Telemetry -->
+          <div class="bg-white rounded-2xl border border-emerald-100 p-4 sm:p-5 shadow-sm space-y-4">
+            <h2 class="text-sm font-bold uppercase tracking-wider text-emerald-800 flex items-center gap-2">
+              <span>📊</span> Thông số sinh lý trực tiếp
+            </h2>
+
+            <!-- Aperture Meter -->
+            <div class="space-y-1.5">
+              <div class="flex justify-between text-xs font-semibold">
+                <span class="text-slate-600">Độ mở khe khí khổng</span>
+                <span id="metricAperture" class="text-emerald-700 font-bold">84%</span>
+              </div>
+              <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                <div id="barAperture" class="h-full bg-gradient-to-r from-emerald-400 to-emerald-600 rounded-full transition-all duration-300" style="width: 84%"></div>
+              </div>
+            </div>
+
+            <!-- Turgor Pressure -->
+            <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+              <span class="text-xs font-medium text-slate-600">Trạng thái tế bào khí khổng</span>
+              <span id="metricTurgor" class="text-xs font-bold text-emerald-700 bg-emerald-100 px-2.5 py-1 rounded-full">Trương nước (No nước)</span>
+            </div>
+
+            <!-- Gas Flux Cards -->
+            <div class="grid grid-cols-1 gap-2.5">
+              <div class="p-3 rounded-xl bg-amber-50/70 border border-amber-200/70 flex items-center justify-between">
+                <div>
+                  <div class="text-xs font-semibold text-amber-900">Trao đổi khí CO₂</div>
+                  <div id="dirCO2" class="text-[11px] text-amber-700 font-medium">Đi vào lá (Quang hợp)</div>
+                </div>
+                <div class="text-right">
+                  <div id="valCO2" class="text-base font-extrabold text-amber-700">16.8</div>
+                  <div class="text-[10px] text-amber-600">µmol/m²/s</div>
+                </div>
+              </div>
+
+              <div class="p-3 rounded-xl bg-sky-50/70 border border-sky-200/70 flex items-center justify-between">
+                <div>
+                  <div class="text-xs font-semibold text-sky-900">Trao đổi khí O₂</div>
+                  <div id="dirO2" class="text-[11px] text-sky-700 font-medium">Đi ra ngoài không khí</div>
+                </div>
+                <div class="text-right">
+                  <div id="valO2" class="text-base font-extrabold text-sky-700">16.8</div>
+                  <div class="text-[10px] text-sky-600">µmol/m²/s</div>
+                </div>
+              </div>
+
+              <div class="p-3 rounded-xl bg-teal-50/70 border border-teal-200/70 flex items-center justify-between">
+                <div>
+                  <div class="text-xs font-semibold text-teal-900">Thoát hơi nước (H₂O)</div>
+                  <div id="dirH2O" class="text-[11px] text-teal-700 font-medium">Bay hơi qua lỗ khí</div>
+                </div>
+                <div class="text-right">
+                  <div id="valH2O" class="text-base font-extrabold text-teal-700">4.2</div>
+                  <div class="text-[10px] text-teal-600">mmol/m²/s</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick Key Knowledge -->
+          <div class="bg-gradient-to-br from-emerald-700 to-teal-800 text-white rounded-2xl p-4 sm:p-5 shadow-sm space-y-2.5">
+            <h3 class="text-sm font-bold flex items-center gap-2">
+              <span>💡</span> Ghi nhớ nhanh (KHTN 7 &amp; Sinh học 11)
+            </h3>
+            <ul class="text-xs text-emerald-50 space-y-1.5 list-disc pl-4 leading-relaxed">
+              <li>Mỗi khí khổng gồm <strong>2 tế bào hình hạt đậu</strong> úp vào nhau, có <strong>thành trong dày</strong> và <strong>thành ngoài mỏng</strong>.</li>
+              <li><strong>Trương nước → Mở khí khổng</strong>; <strong>Mất nước → Đóng khí khổng</strong>.</li>
+              <li><strong>Ban ngày:</strong> Quang hợp diễn ra mạnh hơn hô hấp nên lá lấy vào nhiều <strong>CO₂</strong> và thải ra <strong>O₂</strong>.</li>
+              <li><strong>Ban đêm:</strong> Không có ánh sáng, lá chỉ <strong>hô hấp</strong> (lấy O₂, thải CO₂) và khí khổng khép lại để hạn chế mất nước.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quiz View -->
+    <section id="viewQuiz" class="hidden max-w-3xl mx-auto space-y-5">
+      <div class="bg-white rounded-2xl border border-emerald-100 p-5 sm:p-6 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-100">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">Kiểm tra nhanh kiến thức về Khí khổng</h2>
+            <p class="text-xs text-slate-500">Chọn đáp án đúng cho mỗi câu hỏi để xem giải thích chi tiết</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="quizScoreBadge" class="text-sm font-bold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full">Điểm: 0 / 4</span>
+            <button id="btnResetQuiz" type="button" class="text-xs font-semibold text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-lg transition">
+              Làm lại
+            </button>
+          </div>
+        </div>
+        <div id="quizContainer" class="space-y-5"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // =========================================================
+    // 1. STATE & PHYSIOLOGICAL MODEL
+    // =========================================================
+    const state = {
+      light: 85,          // 0 - 100 %
+      water: 80,          // 0 - 100 %
+      temp: 26,           // 10 - 45 C
+      viewMode: 'surface', // 'surface' | 'cross'
+      showLabels: true,
+      paused: false,
+      speed: 1,
+      aperture: 0.84,     // smoothed 0..1
+      targetAperture: 0.84,
+      co2Flux: 16.8,      // positive = net IN (photosynthesis), negative = net OUT (respiration)
+      o2Flux: 16.8,       // positive = net OUT (photosynthesis), negative = net IN (respiration)
+      h2oFlux: 4.2,       // mmol/m2/s OUT
+      isPhotosynthesizing: true,
+      turgor: 0.85,
+      time: 0
+    };
+
+    const PRESETS = {
+      sunny:   { light: 85, water: 80, temp: 26 },
+      night:   { light: 0,  water: 75, temp: 20 },
+      drought: { light: 90, water: 15, temp: 36 },
+      cloudy:  { light: 35, water: 70, temp: 24 }
+    };
+
+    function computePhysiology() {
+      const L = state.light / 100;     // 0..1
+      const W = state.water / 100;     // 0..1
+      const T = state.temp;            // 10..45
+
+      // Temperature factor: optimal around 25-30C, drops below 15C and above 36C (heat stress closes stomata)
+      let tempFactor = 1.0;
+      if (T < 22) {
+        tempFactor = Math.max(0.35, 1 - (22 - T) * 0.045);
+      } else if (T > 32) {
+        tempFactor = Math.max(0.15, 1 - (T - 32) * 0.068);
+      }
+
+      // Water factor: below 30% soil moisture, ABA hormone triggers rapid stomatal closure
+      let waterFactor = 1.0;
+      if (W < 0.35) {
+        waterFactor = Math.max(0.03, Math.pow(W / 0.35, 2.1));
+      } else {
+        waterFactor = 0.72 + 0.28 * ((W - 0.35) / 0.65);
+      }
+
+      // Light factor: light drives K+ influx -> turgor -> opening. At night (L=0), stomata nearly close (5-8%)
+      const lightFactor = 0.06 + 0.94 * Math.pow(L, 0.75);
+
+      // Target stomatal aperture (0.02 to 1.0)
+      let target = lightFactor * waterFactor * tempFactor;
+      if (L < 0.03) {
+        target = Math.min(target, 0.06 * waterFactor);
+      }
+      state.targetAperture = Math.max(0.02, Math.min(1.0, target));
+      state.turgor = state.aperture;
+
+      // Photosynthesis rate depends on Light, Aperture (CO2 supply), and Temp
+      const photoTemp = Math.exp(-Math.pow((T - 27) / 13, 2));
+      const grossPhoto = 24 * Math.pow(L, 0.85) * (0.15 + 0.85 * state.aperture) * photoTemp;
+
+      // Cellular respiration occurs 24/7, increases with temperature
+      const respRate = 1.4 * Math.pow(1.06, T - 20) * (0.4 + 0.6 * Math.max(0.25, W));
+
+      // Net CO2 intake (positive = IN, negative = OUT)
+      const netCO2 = grossPhoto - respRate;
+      state.co2Flux = netCO2;
+      state.o2Flux = netCO2; // 1:1 molar ratio for general glucose photosynthesis/respiration
+      state.isPhotosynthesizing = netCO2 > 0.2;
+
+      // Transpiration (H2O loss) increases with aperture, temperature (VPD), and available water
+      const vpdFactor = 0.4 + (T - 10) / 22;
+      state.h2oFlux = Math.max(0.05, 5.2 * state.aperture * vpdFactor * (0.2 + 0.8 * W));
+    }
+
+    // =========================================================
+    // 2. PARTICLE SYSTEM FOR GAS & WATER MOLECULES
+    // =========================================================
+    const particles = [];
+    const MAX_PARTICLES = 68;
+
+    function spawnParticle(w, h) {
+      const ap = state.aperture;
+      // Decide particle type weighted by actual flux
+      const co2Mag = Math.abs(state.co2Flux);
+      const o2Mag = Math.abs(state.o2Flux);
+      const h2oMag = state.h2oFlux * 2.4;
+      const total = co2Mag + o2Mag + h2oMag + 0.1;
+
+      const r = Math.random() * total;
+      let type = 'CO2';
+      if (r < co2Mag) type = 'CO2';
+      else if (r < co2Mag + o2Mag) type = 'O2';
+      else type = 'H2O';
+
+      // Determine direction: 'in' (atmosphere -> leaf) or 'out' (leaf -> atmosphere)
+      let dir = 'out';
+      if (type === 'CO2') dir = state.co2Flux >= 0 ? 'in' : 'out';
+      else if (type === 'O2') dir = state.o2Flux >= 0 ? 'out' : 'in';
+      else dir = 'out'; // H2O always transpires out
+
+      // If aperture is closed, some particles bounce off the closed pore
+      const canPass = ap > 0.12 || Math.random() < ap * 2.5;
+
+      const cx = w * 0.5;
+      const cy = state.viewMode === 'surface' ? h * 0.5 : h * 0.68;
+
+      let x, y, vx, vy, z;
+      if (state.viewMode === 'surface') {
+        // Surface view: 'in' moves from outside edges toward center pore and shrinks (entering leaf)
+        // 'out' emerges from center pore and drifts outward
+        if (dir === 'in') {
+          const angle = Math.random() * Math.PI * 2;
+          const dist = Math.min(w, h) * (0.34 + Math.random() * 0.14);
+          x = cx + Math.cos(angle) * dist;
+          y = cy + Math.sin(angle) * dist * 0.78;
+          z = 1.0;
+        } else {
+          x = cx + (Math.random() - 0.5) * (16 + ap * 30);
+          y = cy + (Math.random() - 0.5) * (24 + ap * 44);
+          z = 0.55;
+        }
+        vx = (Math.random() - 0.5) * 0.6;
+        vy = (Math.random() - 0.5) * 0.6;
+      } else {
+        // Cross-section view:
+        // Atmosphere is bottom (y > h*0.76), stomatal pore is at (cx, h*0.70), air space is y: h*0.38..h*0.64
+        if (dir === 'in') {
+          x = cx + (Math.random() - 0.5) * w * 0.45;
+          y = h * 0.94 + Math.random() * 12;
+          vx = (cx - x) * 0.012;
+          vy = -(1.0 + Math.random() * 0.9);
+        } else {
+          x = cx + (Math.random() - 0.5) * w * 0.36;
+          y = h * (0.40 + Math.random() * 0.22);
+          vx = (cx - x) * 0.01;
+          vy = 0.8 + Math.random() * 0.8;
+        }
+        z = 1.0;
+      }
+
+      particles.push({
+        type,
+        dir,
+        x,
+        y,
+        vx,
+        vy,
+        z,
+        life: 0,
+        maxLife: 130 + Math.random() * 90,
+        canPass,
+        bounced: false
+      });
+    }
+
+    function updateParticles(w, h, dt) {
+      const cx = w * 0.5;
+      const cy = state.viewMode === 'surface' ? h * 0.5 : h * 0.70;
+      const ap = state.aperture;
+
+      // Spawn rate proportional to total flux + baseline
+      const fluxActivity = Math.min(1.4, (Math.abs(state.co2Flux) + state.h2oFlux * 2.2) / 24);
+      const targetCount = Math.floor(14 + fluxActivity * (MAX_PARTICLES - 14));
+      if (particles.length < targetCount && Math.random() < 0.45 * state.speed) {
+        spawnParticle(w, h);
+      }
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.life += dt * 60 * state.speed;
+
+        if (state.viewMode === 'surface') {
+          const dx = cx - p.x;
+          const dy = cy - p.y;
+          const dist = Math.hypot(dx, dy) || 1;
+          const poreR = 14 + ap * 34;
+
+          if (p.dir === 'in') {
+            if (!p.canPass && dist < poreR + 22 && !p.bounced) {
+              p.bounced = true;
+              p.vx = -(dx / dist) * 1.4 + (Math.random() - 0.5) * 0.8;
+              p.vy = -(dy / dist) * 1.4 + (Math.random() - 0.5) * 0.8;
+            }
+            if (!p.bounced) {
+              const pull = (0.7 + ap * 1.3) * state.speed;
+              p.vx = (dx / dist) * pull + Math.sin(p.life * 0.08) * 0.25;
+              p.vy = (dy / dist) * pull + Math.cos(p.life * 0.08) * 0.25;
+              if (dist < poreR * 0.85) {
+                p.z -= 0.035 * state.speed;
+              }
+            }
+          } else {
+            // Outward from pore
+            if (!p.canPass && p.life < 12) {
+              particles.splice(i, 1);
+              continue;
+            }
+            const push = (0.85 + ap * 1.35) * state.speed;
+            if (dist < 10) {
+              const ang = Math.random() * Math.PI * 2;
+              p.vx = Math.cos(ang) * push;
+              p.vy = Math.sin(ang) * push;
+            } else {
+              p.vx += (-dx / dist) * 0.05 * state.speed;
+              p.vy += (-dy / dist) * 0.05 * state.speed;
+              const spd = Math.hypot(p.vx, p.vy);
+              if (spd > push * 1.3) {
+                p.vx = (p.vx / spd) * push * 1.3;
+                p.vy = (p.vy / spd) * push * 1.3;
+              }
+            }
+            p.z = Math.min(1.15, p.z + 0.015 * state.speed);
+          }
+
+          p.x += p.vx * dt * 60;
+          p.y += p.vy * dt * 60;
+
+          if (p.life > p.maxLife || p.z <= 0.15 || p.x < -20 || p.x > w + 20 || p.y < -20 || p.y > h + 20) {
+            particles.splice(i, 1);
+          }
+        } else {
+          // Cross-section view
+          const poreY = h * 0.70;
+          const poreHalfW = 4 + ap * 28;
+
+          if (p.dir === 'in') {
+            // Move up toward pore (cx, poreY) then spread into spongy mesophyll (y < poreY - 15)
+            if (p.y > poreY + 6) {
+              const dx = cx - p.x;
+              p.vx += Math.sign(dx) * 0.08 * state.speed;
+              p.vx *= 0.94;
+              p.vy = -(1.0 + ap * 1.1) * state.speed;
+            } else if (p.y >= poreY - 10 && p.y <= poreY + 6) {
+              if (!p.canPass && !p.bounced) {
+                p.bounced = true;
+                p.vy = 1.4 * state.speed;
+                p.vx = (Math.random() - 0.5) * 2.0;
+              } else if (!p.bounced) {
+                // Squeeze through pore
+                p.x += (cx - p.x) * 0.12;
+                p.vy = -(1.1 + ap * 1.0) * state.speed;
+              }
+            } else {
+              // Inside intercellular air space: diffuse toward mesophyll cells
+              if (!p.bounced) {
+                p.vx += (Math.random() - 0.5) * 0.28;
+                p.vy = -(0.55 + Math.random() * 0.45) * state.speed;
+                if (p.y < h * 0.30) p.life = p.maxLife; // absorbed by palisade/spongy cells
+              }
+            }
+          } else {
+            // 'out': from mesophyll air space down through pore to atmosphere
+            if (p.y < poreY - 12) {
+              const dx = cx - p.x;
+              p.vx += Math.sign(dx) * 0.07 * state.speed;
+              p.vx *= 0.94;
+              p.vy = (0.85 + ap * 0.95) * state.speed;
+            } else if (p.y >= poreY - 12 && p.y <= poreY + 8) {
+              if (!p.canPass && !p.bounced) {
+                p.bounced = true;
+                p.vy = -1.2 * state.speed;
+                p.vx = (Math.random() - 0.5) * 1.8;
+              } else if (!p.bounced) {
+                p.x += (cx - p.x) * 0.14;
+                p.vy = (1.1 + ap * 1.1) * state.speed;
+              }
+            } else {
+              // Outside in atmosphere: drift outward and downward
+              if (!p.bounced) {
+                p.vx += (p.x >= cx ? 0.06 : -0.06) * state.speed;
+                p.vy = (0.95 + ap * 0.8) * state.speed;
+              }
+            }
+          }
+
+          p.x += p.vx * dt * 60;
+          p.y += p.vy * dt * 60;
+
+          if (p.life > p.maxLife || p.y < h * 0.18 || p.y > h + 20 || p.x < -20 || p.x > w + 20) {
+            particles.splice(i, 1);
+          }
+        }
+      }
+    }
+
+    // =========================================================
+    // 3. CANVAS RENDERING (SURFACE VIEW & CROSS-SECTION VIEW)
+    // =========================================================
+    const canvas = document.getElementById('simCanvas');
+    const ctx = canvas.getContext('2d');
+    let canvasW = 600, canvasH = 420;
+
+    function resizeCanvas() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvasW = rect.width;
+      canvasH = rect.height;
+      canvas.width = Math.round(canvasW * dpr);
+      canvas.height = Math.round(canvasH * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function drawParticle(p) {
+      const colors = {
+        CO2: { fill: '#fbbf24', glow: 'rgba(251, 191, 36, 0.55)', text: '#451a03', label: 'CO₂' },
+        O2:  { fill: '#38bdf8', glow: 'rgba(56, 189, 248, 0.55)', text: '#082f49', label: 'O₂' },
+        H2O: { fill: '#5eead4', glow: 'rgba(94, 234, 212, 0.55)', text: '#042f2e', label: 'H₂O' }
+      };
+      const c = colors[p.type];
+      const radius = (p.type === 'H2O' ? 11.5 : 10.5) * Math.max(0.5, p.z);
+      const alpha = Math.min(1, Math.min(p.life / 14, (p.maxLife - p.life) / 18));
+
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, alpha);
+
+      // Glow
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, radius * 1.45, 0, Math.PI * 2);
+      ctx.fillStyle = c.glow;
+      ctx.fill();
+
+      // Core sphere
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, radius, 0, Math.PI * 2);
+      ctx.fillStyle = c.fill;
+      ctx.fill();
+      ctx.lineWidth = 1.2;
+      ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+      ctx.stroke();
+
+      // Label
+      if (radius >= 8) {
+        ctx.fillStyle = c.text;
+        ctx.font = `700 ${Math.round(radius * 0.82)}px Inter, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(c.label, p.x, p.y + 0.5);
+      }
+      ctx.restore();
+    }
+
+    function drawLabelPointer(x, y, tx, ty, text, align = 'left') {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(tx, ty);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(x, y, 3.2, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+
+      ctx.font = '600 11.5px Inter, sans-serif';
+      const padX = 8, boxH = 22;
+      const tw = ctx.measureText(text).width;
+      const bx = align === 'left' ? tx + 4 : tx - tw - padX * 2 - 4;
+      const by = ty - boxH / 2;
+
+      ctx.fillStyle = 'rgba(10, 28, 22, 0.85)';
+      ctx.strokeStyle = 'rgba(110, 231, 183, 0.45)';
+      ctx.lineWidth = 1;
+      roundRect(ctx, bx, by, tw + padX * 2, boxH, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#ecfdf5';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, bx + padX, ty + 0.5);
+      ctx.restore();
+    }
+
+    function roundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    function drawSurfaceView(w, h) {
+      const cx = w * 0.5;
+      const cy = h * 0.5;
+      const scale = Math.min(w / 640, h / 430);
+      const ap = state.aperture; // 0..1
+      const lightGlow = state.light / 100;
+
+      // Background epidermal field
+      const bgGrad = ctx.createRadialGradient(cx, cy, 30, cx, cy, Math.max(w, h) * 0.72);
+      const greenShift = Math.round(25 + lightGlow * 28);
+      bgGrad.addColorStop(0, `rgb(${16 + Math.round(lightGlow * 12)}, ${52 + greenShift}, ${38 + Math.round(lightGlow * 14)})`);
+      bgGrad.addColorStop(1, '#091a15');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, w, h);
+
+      // Subtle sunlight rays from top-right when light > 15%
+      if (lightGlow > 0.1) {
+        ctx.save();
+        const rayGrad = ctx.createLinearGradient(w, 0, cx - 80, cy + 80);
+        rayGrad.addColorStop(0, `rgba(253, 224, 71, ${0.22 * lightGlow})`);
+        rayGrad.addColorStop(1, 'rgba(253, 224, 71, 0)');
+        ctx.fillStyle = rayGrad;
+        ctx.beginPath();
+        ctx.moveTo(w * 0.62, 0);
+        ctx.lineTo(w, 0);
+        ctx.lineTo(w, h * 0.55);
+        ctx.lineTo(w * 0.25, h);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Draw surrounding epidermal cells (organic polygons)
+      ctx.save();
+      ctx.strokeStyle = 'rgba(110, 231, 183, 0.22)';
+      ctx.fillStyle = 'rgba(16, 78, 56, 0.35)';
+      ctx.lineWidth = 2;
+      const cellCount = 8;
+      for (let i = 0; i < cellCount; i++) {
+        const a1 = (i / cellCount) * Math.PI * 2 + 0.15;
+        const a2 = ((i + 1) / cellCount) * Math.PI * 2 + 0.15;
+        const rInner = 118 * scale;
+        const rOuter = 270 * scale;
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(a1) * rInner * 1.15, cy + Math.sin(a1) * rInner);
+        ctx.quadraticCurveTo(
+          cx + Math.cos((a1 + a2) / 2) * (rInner + 15 * scale) * 1.15,
+          cy + Math.sin((a1 + a2) / 2) * (rInner + 15 * scale),
+          cx + Math.cos(a2) * rInner * 1.15,
+          cy + Math.sin(a2) * rInner
+        );
+        ctx.lineTo(cx + Math.cos(a2) * rOuter * 1.25, cy + Math.sin(a2) * rOuter);
+        ctx.lineTo(cx + Math.cos(a1) * rOuter * 1.25, cy + Math.sin(a1) * rOuter);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Geometry of Guard Cells (2 kidney-shaped cells)
+      const cellH = 122 * scale;
+      const poreHalfW = (2.5 + ap * 33) * scale;      // inner opening width
+      const outerBow = (66 + ap * 34) * scale;        // outer thin wall stretches outward when turgid
+      const innerBow = poreHalfW;                     // inner thick wall bows outward with aperture
+
+      // 1) Dark stomatal pore interior (sub-stomatal cavity)
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - cellH * 0.78);
+      ctx.bezierCurveTo(
+        cx + innerBow * 1.35, cy - cellH * 0.42,
+        cx + innerBow * 1.35, cy + cellH * 0.42,
+        cx, cy + cellH * 0.78
+      );
+      ctx.bezierCurveTo(
+        cx - innerBow * 1.35, cy + cellH * 0.42,
+        cx - innerBow * 1.35, cy - cellH * 0.42,
+        cx, cy - cellH * 0.78
+      );
+      ctx.closePath();
+      const poreGrad = ctx.createRadialGradient(cx, cy, 4, cx, cy, 55 * scale);
+      poreGrad.addColorStop(0, '#020b08');
+      poreGrad.addColorStop(1, '#08221a');
+      ctx.fillStyle = poreGrad;
+      ctx.fill();
+      ctx.restore();
+
+      // 2) Draw Left & Right Guard Cells
+      [-1, 1].forEach((side) => {
+        ctx.save();
+
+        // Main guard cell body
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - cellH);
+        // Outer thin wall (bows strongly)
+        ctx.bezierCurveTo(
+          cx + side * outerBow * 1.25, cy - cellH * 0.92,
+          cx + side * outerBow * 1.25, cy + cellH * 0.92,
+          cx, cy + cellH
+        );
+        // Connect to inner thick wall
+        ctx.lineTo(cx, cy + cellH * 0.78);
+        ctx.bezierCurveTo(
+          cx + side * innerBow * 1.35, cy + cellH * 0.42,
+          cx + side * innerBow * 1.35, cy - cellH * 0.42,
+          cx, cy - cellH * 0.78
+        );
+        ctx.closePath();
+
+        // Fill color shifts with water/turgor (lush vibrant green when turgid, dull olive when flaccid)
+        const gGrad = ctx.createLinearGradient(cx, cy - cellH, cx + side * outerBow, cy + cellH);
+        if (ap > 0.35) {
+          gGrad.addColorStop(0, '#34d399');
+          gGrad.addColorStop(0.5, '#10b981');
+          gGrad.addColorStop(1, '#059669');
+        } else {
+          gGrad.addColorStop(0, '#6ee7b7');
+          gGrad.addColorStop(0.5, '#3b8c6e');
+          gGrad.addColorStop(1, '#26614d');
+        }
+        ctx.fillStyle = gGrad;
+        ctx.fill();
+
+        // Thin outer wall stroke
+        ctx.lineWidth = 2.6 * scale;
+        ctx.strokeStyle = '#a7f3d0';
+        ctx.stroke();
+
+        // Central Vacuole (swells visibly with turgor/water!)
+        const vacScale = 0.35 + state.turgor * 0.65;
+        const vacCx = cx + side * (innerBow + (outerBow - innerBow) * 0.48);
+        const vacRx = Math.max(6, (outerBow - innerBow) * 0.30 * vacScale);
+        const vacRy = cellH * 0.56 * vacScale;
+
+        ctx.beginPath();
+        ctx.ellipse(vacCx, cy, vacRx, vacRy, 0, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(125, 211, 252, ${0.28 + state.turgor * 0.32})`;
+        ctx.fill();
+        ctx.lineWidth = 1.2;
+        ctx.strokeStyle = `rgba(186, 230, 253, ${0.45 + state.turgor * 0.35})`;
+        ctx.stroke();
+
+        // Nucleus
+        const nucX = cx + side * (innerBow + (outerBow - innerBow) * 0.52);
+        const nucY = cy - cellH * 0.34;
+        ctx.beginPath();
+        ctx.arc(nucX, nucY, 9.5 * scale, 0, Math.PI * 2);
+        ctx.fillStyle = '#f59e0b';
+        ctx.fill();
+        ctx.strokeStyle = '#fef3c7';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+
+        // Chloroplasts (unique to guard cells among epidermal cells!)
+        const chloroOffsets = [
+          { dx: 0.42, dy: -0.62 },
+          { dx: 0.66, dy: -0.14 },
+          { dx: 0.64, dy: 0.24 },
+          { dx: 0.46, dy: 0.58 },
+          { dx: 0.30, dy: 0.34 }
+        ];
+        chloroOffsets.forEach((o, idx) => {
+          const chX = cx + side * (innerBow + (outerBow - innerBow) * o.dx);
+          const chY = cy + cellH * o.dy;
+          ctx.save();
+          ctx.translate(chX, chY);
+          ctx.rotate(side * (0.3 + idx * 0.25));
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 7.5 * scale, 4.2 * scale, 0, 0, Math.PI * 2);
+          ctx.fillStyle = '#065f46';
+          ctx.fill();
+          ctx.strokeStyle = '#6ee7b7';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+          ctx.restore();
+        });
+
+        // Thick Inner Cell Wall (prominently drawn!)
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - cellH * 0.78);
+        ctx.bezierCurveTo(
+          cx + side * innerBow * 1.35, cy - cellH * 0.42,
+          cx + side * innerBow * 1.35, cy + cellH * 0.42,
+          cx, cy + cellH * 0.78
+        );
+        ctx.lineWidth = 7.5 * scale;
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = '#d1fae5';
+        ctx.stroke();
+
+        ctx.restore();
+      });
+
+      // Draw particles on top
+      particles.forEach(drawParticle);
+
+      // Labels
+      if (state.showLabels) {
+        drawLabelPointer(cx, cy, cx + 108 * scale, cy - 8 * scale, 'Lỗ khí (Khe khí khổng)', 'left');
+        drawLabelPointer(cx - innerBow - 6 * scale, cy - cellH * 0.22, cx - 150 * scale, cy - cellH * 0.45, 'Thành trong dày', 'right');
+        drawLabelPointer(cx - outerBow * 0.96, cy + cellH * 0.15, cx - 155 * scale, cy + cellH * 0.28, 'Thành ngoài mỏng', 'right');
+        drawLabelPointer(cx + (innerBow + (outerBow - innerBow) * 0.5), cy + cellH * 0.35, cx + 125 * scale, cy + cellH * 0.55, 'Không bào (chứa nước)', 'left');
+        drawLabelPointer(cx + (innerBow + (outerBow - innerBow) * 0.42), cy - cellH * 0.62, cx + 115 * scale, cy - cellH * 0.75, 'Lục lạp', 'left');
+      }
+    }
+
+    function drawCrossSectionView(w, h) {
+      const cx = w * 0.5;
+      const ap = state.aperture;
+      const lightGlow = state.light / 100;
+
+      // Sky / upper background -> Leaf interior -> Lower atmosphere
+      ctx.fillStyle = '#0a1d18';
+      ctx.fillRect(0, 0, w, h);
+
+      // Top sunlight strip
+      const topH = h * 0.14;
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, topH);
+      skyGrad.addColorStop(0, lightGlow > 0.15 ? `rgba(251, 191, 36, ${0.15 + lightGlow * 0.38})` : '#0f172a');
+      skyGrad.addColorStop(1, '#134e4a');
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, w, topH);
+
+      // Sun rays arrows if light > 10%
+      if (lightGlow > 0.1) {
+        ctx.save();
+        ctx.strokeStyle = `rgba(253, 224, 71, ${0.35 + lightGlow * 0.55})`;
+        ctx.lineWidth = 2;
+        for (let i = 1; i <= 5; i++) {
+          const rx = (w / 6) * i;
+          ctx.beginPath();
+          ctx.moveTo(rx - 10, 6);
+          ctx.lineTo(rx, topH - 6);
+          ctx.stroke();
+          // Arrowhead
+          ctx.beginPath();
+          ctx.moveTo(rx - 4, topH - 12);
+          ctx.lineTo(rx, topH - 5);
+          ctx.lineTo(rx + 4, topH - 12);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // Upper Epidermis
+      const epiTopY = topH;
+      const epiH = h * 0.08;
+      ctx.fillStyle = '#15803d';
+      ctx.strokeStyle = '#86efac';
+      ctx.lineWidth = 1.5;
+      const epiCells = 9;
+      const cellW = w / epiCells;
+      for (let i = 0; i < epiCells; i++) {
+        roundRect(ctx, i * cellW + 2, epiTopY + 2, cellW - 4, epiH - 4, 6);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // Palisade Mesophyll (Mô giậu - tall cells rich in chloroplasts)
+      const palY = epiTopY + epiH;
+      const palH = h * 0.17;
+      const palCount = 12;
+      const palW = w / palCount;
+      for (let i = 0; i < palCount; i++) {
+        ctx.fillStyle = '#166534';
+        ctx.strokeStyle = '#4ade80';
+        ctx.lineWidth = 1.2;
+        roundRect(ctx, i * palW + 3, palY + 3, palW - 6, palH - 6, 8);
+        ctx.fill();
+        ctx.stroke();
+        // Tiny chloroplasts inside
+        ctx.fillStyle = '#22c55e';
+        for (let c = 0; c < 3; c++) {
+          ctx.beginPath();
+          ctx.ellipse(i * palW + palW * 0.5, palY + 14 + c * ((palH - 28) / 2), 5, 3, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Spongy Mesophyll & Intercellular Air Space (Khoang gian bào)
+      const spongyY = palY + palH;
+      const spongyH = h * 0.27;
+      ctx.fillStyle = '#071c16';
+      ctx.fillRect(0, spongyY, w, spongyH);
+
+      // Draw spongy cells around central sub-stomatal cavity
+      const spongyPositions = [
+        { x: 0.12, y: 0.28, r: 22 },
+        { x: 0.27, y: 0.35, r: 24 },
+        { x: 0.18, y: 0.72, r: 21 },
+        { x: 0.34, y: 0.75, r: 20 },
+        { x: 0.73, y: 0.34, r: 24 },
+        { x: 0.88, y: 0.28, r: 22 },
+        { x: 0.66, y: 0.74, r: 20 },
+        { x: 0.83, y: 0.72, r: 22 },
+        { x: 0.50, y: 0.22, r: 19 }
+      ];
+      spongyPositions.forEach((sp) => {
+        const sx = w * sp.x;
+        const sy = spongyY + spongyH * sp.y;
+        ctx.beginPath();
+        ctx.arc(sx, sy, sp.r * Math.min(1, w / 600), 0, Math.PI * 2);
+        ctx.fillStyle = '#15803d';
+        ctx.fill();
+        ctx.strokeStyle = '#6ee7b7';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      });
+
+      // Lower Epidermis with Central Stoma
+      const lowerY = spongyY + spongyH;
+      const lowerH = h * 0.085;
+      const poreHalfW = 3 + ap * 28;
+      const guardW = 34;
+
+      // Left lower epidermis cells
+      ctx.fillStyle = '#15803d';
+      ctx.strokeStyle = '#86efac';
+      ctx.lineWidth = 1.5;
+      const leftEnd = cx - poreHalfW - guardW;
+      const rightStart = cx + poreHalfW + guardW;
+
+      for (let x = 2; x < leftEnd - 8; x += 62) {
+        const cw = Math.min(58, leftEnd - x - 3);
+        if (cw > 10) {
+          roundRect(ctx, x, lowerY + 2, cw, lowerH - 4, 6);
+          ctx.fill();
+          ctx.stroke();
+        }
+      }
+      for (let x = rightStart + 3; x < w - 6; x += 62) {
+        const cw = Math.min(58, w - x - 4);
+        if (cw > 10) {
+          roundRect(ctx, x, lowerY + 2, cw, lowerH - 4, 6);
+          ctx.fill();
+          ctx.stroke();
+        }
+      }
+
+      // Guard cells in cross-section (2 rounded turgid/flaccid cells flanking the pore)
+      const gcH = lowerH * (0.82 + ap * 0.28);
+      [-1, 1].forEach((side) => {
+        const gx = cx + side * (poreHalfW + guardW * 0.5);
+        const gy = lowerY + lowerH * 0.5;
+        ctx.beginPath();
+        ctx.ellipse(gx, gy, guardW * 0.5, gcH * 0.55, 0, 0, Math.PI * 2);
+        ctx.fillStyle = ap > 0.35 ? '#10b981' : '#3b8c6e';
+        ctx.fill();
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = '#d1fae5';
+        ctx.stroke();
+      });
+
+      // Outside Atmosphere area (bottom)
+      const atmY = lowerY + lowerH;
+      const atmGrad = ctx.createLinearGradient(0, atmY, 0, h);
+      atmGrad.addColorStop(0, '#0c2720');
+      atmGrad.addColorStop(1, '#091926');
+      ctx.fillStyle = atmGrad;
+      ctx.fillRect(0, atmY, w, h - atmY);
+
+      // Draw particles
+      particles.forEach(drawParticle);
+
+      // Labels
+      if (state.showLabels) {
+        drawLabelPointer(w * 0.14, palY + palH * 0.5, w * 0.14 + 35, palY + palH * 0.5, 'Tế bào thịt lá (Quang hợp)', 'left');
+        drawLabelPointer(cx, spongyY + spongyH * 0.58, cx + 68, spongyY + spongyH * 0.58, 'Khoang gian bào', 'left');
+        drawLabelPointer(cx - poreHalfW - 14, lowerY + lowerH * 0.5, cx - poreHalfW - 55, lowerY + lowerH * 0.5 + 32, 'Tế bào khí khổng', 'right');
+        drawLabelPointer(cx, lowerY + lowerH * 0.5, cx + 65, lowerY + lowerH * 0.5 + 32, 'Lỗ khí (Khí khổng)', 'left');
+      }
+    }
+
+    // =========================================================
+    // 4. UI UPDATES & MECHANISM EXPLANATIONS
+    // =========================================================
+    const elBadgeState = document.getElementById('badgeState');
+    const elBadgeProcess = document.getElementById('badgeProcess');
+    const elMetricAperture = document.getElementById('metricAperture');
+    const elBarAperture = document.getElementById('barAperture');
+    const elMetricTurgor = document.getElementById('metricTurgor');
+    const elValCO2 = document.getElementById('valCO2');
+    const elDirCO2 = document.getElementById('dirCO2');
+    const elValO2 = document.getElementById('valO2');
+    const elDirO2 = document.getElementById('dirO2');
+    const elValH2O = document.getElementById('valH2O');
+    const elDirH2O = document.getElementById('dirH2O');
+    const elMechTitle = document.getElementById('mechTitle');
+    const elMechDesc = document.getElementById('mechDesc');
+
+    function updateTelemetryUI() {
+      const pct = Math.round(state.aperture * 100);
+      elMetricAperture.textContent = pct + '%';
+      elBarAperture.style.width = pct + '%';
+
+      let openLabel = 'Đóng kín';
+      let badgeBg = 'bg-rose-600/90';
+      if (pct >= 65) { openLabel = 'Mở rộng'; badgeBg = 'bg-emerald-500/90'; }
+      else if (pct >= 30) { openLabel = 'Mở vừa'; badgeBg = 'bg-teal-500/90'; }
+      else if (pct >= 12) { openLabel = 'Khép hờ'; badgeBg = 'bg-amber-500/90'; }
+
+      elBadgeState.className = `glass-badge px-3 py-1 rounded-full text-xs font-bold text-white shadow ${badgeBg}`;
+      elBadgeState.textContent = `Khí khổng: ${openLabel} (${pct}%)`;
+
+      // Process badge
+      if (state.light < 5) {
+        elBadgeProcess.textContent = 'Ban đêm · Chỉ có Hô hấp';
+      } else if (state.water < 25) {
+        elBadgeProcess.textContent = 'Thiếu nước · Ức chế trao đổi khí';
+      } else if (state.isPhotosynthesizing) {
+        elBadgeProcess.textContent = 'Quang hợp chiếm ưu thế (> Hô hấp)';
+      } else {
+        elBadgeProcess.textContent = 'Hô hấp > Quang hợp';
+      }
+
+      // Turgor badge
+      if (pct >= 60) {
+        elMetricTurgor.textContent = 'Trương nước (No nước)';
+        elMetricTurgor.className = 'text-xs font-bold text-emerald-700 bg-emerald-100 px-2.5 py-1 rounded-full';
+      } else if (pct >= 25) {
+        elMetricTurgor.textContent = 'Trương nước trung bình';
+        elMetricTurgor.className = 'text-xs font-bold text-amber-700 bg-amber-100 px-2.5 py-1 rounded-full';
+      } else {
+        elMetricTurgor.textContent = 'Mất nước (Xẹp tế bào)';
+        elMetricTurgor.className = 'text-xs font-bold text-rose-700 bg-rose-100 px-2.5 py-1 rounded-full';
+      }
+
+      // Gas Fluxes
+      const absCO2 = Math.abs(state.co2Flux).toFixed(1);
+      const absO2 = Math.abs(state.o2Flux).toFixed(1);
+      elValCO2.textContent = absCO2;
+      elValO2.textContent = absO2;
+      elValH2O.textContent = state.h2oFlux.toFixed(1);
+
+      if (state.co2Flux >= 0.2) {
+        elDirCO2.textContent = 'Đi vào lá (Phục vụ quang hợp)';
+        elDirO2.textContent = 'Đi ra ngoài (Sản phẩm quang hợp)';
+      } else {
+        elDirCO2.textContent = 'Thải ra ngoài (Hô hấp tế bào)';
+        elDirO2.textContent = 'Đi vào lá (Phục vụ hô hấp)';
+      }
+      elDirH2O.textContent = pct < 12 ? 'Hạn chế tối đa (Khí khổng đóng)' : 'Thoát hơi nước qua lỗ khí';
+
+      // Dynamic Mechanism Explanation
+      if (state.water < 25) {
+        elMechTitle.textContent = 'Cơ chế bảo vệ: Khí khổng đóng lại do thiếu nước (Khô hạn)';
+        elMechDesc.textContent = 'Dù có ánh sáng, khi đất thiếu nước, tế bào khí khổng mất sức trương nước và xẹp xuống, khiến thành tế bào duỗi thẳng làm đóng khe khí khổng. Phản ứng này giúp cây hạn chế mất nước nhưng đồng thời làm giảm mạnh lượng CO₂ đi vào lá.';
+      } else if (state.light < 8) {
+        elMechTitle.textContent = 'Cơ chế ban đêm: Không có ánh sáng, khí khổng khép kín';
+        elMechDesc.textContent = 'Khi trời tối, quang hợp ngừng diễn ra nên tế bào khí khổng giải phóng ion K⁺ và nước, trở nên mềm và đóng khe khí khổng để tránh mất nước vô ích. Lá lúc này chỉ thực hiện hô hấp (lấy O₂, thải CO₂) với tốc độ chậm.';
+      } else if (state.temp > 37) {
+        elMechTitle.textContent = 'Cơ chế chống sốc nhiệt: Nắng nóng gay gắt làm khí khổng thu hẹp';
+        elMechDesc.textContent = 'Nhiệt độ trên 37°C làm tốc độ bay hơi nước tăng đột biến. Để tránh héo lá, tế bào khí khổng giảm sức trương và khép bớt lỗ khí, kéo theo cường độ trao đổi khí CO₂ và O₂ giảm xuống.';
+      } else if (pct >= 60) {
+        elMechTitle.textContent = 'Cơ chế mở khí khổng: Tế bào trương nước mạnh, quang hợp tối ưu';
+        elMechDesc.textContent = 'Ánh sáng và nguồn nước dồi dào giúp tế bào khí khổng hút nước căng phồng. Do thành ngoài mỏng hơn thành trong dày nên thành ngoài giãn căng và kéo thành trong uốn cong, mở rộng lỗ khí. Khí CO₂ khuếch tán mạnh vào lá, còn O₂ và hơi nước thoát ra ngoài.';
+      } else {
+        elMechTitle.textContent = 'Cơ chế điều tiết: Khí khổng mở vừa phải theo điều kiện môi trường';
+        elMechDesc.textContent = 'Ánh sáng hoặc nhiệt độ ở mức trung bình khiến sức trương nước của hai tế bào khí khổng đạt mức vừa phải. Lỗ khí mở hé đủ để duy trì cân bằng giữa hấp thụ CO₂ cho quang hợp và hạn chế thoát hơi nước.';
+      }
+    }
+
+    // =========================================================
+    // 5. LIVE CHART.JS TELEMETRY
+    // =========================================================
+    const chartCtx = document.getElementById('telemetryChart').getContext('2d');
+    const maxChartPoints = 30;
+    const chartLabels = [];
+    const chartAperture = [];
+    const chartCO2 = [];
+    const chartH2O = [];
+
+    const telemetryChart = new Chart(chartCtx, {
+      type: 'line',
+      data: {
+        labels: chartLabels,
+        datasets: [
+          {
+            label: 'Độ mở khí khổng (%)',
+            data: chartAperture,
+            borderColor: '#059669',
+            backgroundColor: 'rgba(5, 150, 105, 0.12)',
+            borderWidth: 2.5,
+            tension: 0.35,
+            fill: true,
+            pointRadius: 0
+          },
+          {
+            label: 'Hấp thụ CO₂ (x4)',
+            data: chartCO2,
+            borderColor: '#d97706',
+            borderWidth: 2,
+            tension: 0.35,
+            fill: false,
+            pointRadius: 0
+          },
+          {
+            label: 'Thoát hơi nước (x10)',
+            data: chartH2O,
+            borderColor: '#0284c7',
+            borderWidth: 2,
+            borderDash: [4, 3],
+            tension: 0.35,
+            fill: false,
+            pointRadius: 0
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: false,
+        interaction: { mode: 'index', intersect: false },
+        scales: {
+          x: {
+            display: false
+          },
+          y: {
+            min: -15,
+            max: 105,
+            grid: { color: 'rgba(15, 23, 42, 0.06)' },
+            ticks: { font: { size: 11 }, color: '#64748b' }
+          }
+        },
+        plugins: {
+          legend: {
+            position: 'bottom',
+            labels: { boxWidth: 12, font: { size: 11, family: 'Inter' }, color: '#334155' }
+          }
+        }
+      }
+    });
+
+    let chartTimer = 0;
+    function pushChartPoint() {
+      const sec = Math.round(state.time) + 's';
+      chartLabels.push(sec);
+      chartAperture.push(Math.round(state.aperture * 100));
+      chartCO2.push(Number((state.co2Flux * 4).toFixed(1)));
+      chartH2O.push(Number((state.h2oFlux * 10).toFixed(1)));
+
+      if (chartLabels.length > maxChartPoints) {
+        chartLabels.shift();
+        chartAperture.shift();
+        chartCO2.shift();
+        chartH2O.shift();
+      }
+      telemetryChart.update('none');
+    }
+
+    // Seed initial chart history so chart isn't blank on load
+    computePhysiology();
+    state.aperture = state.targetAperture;
+    for (let i = 0; i < 8; i++) {
+      state.time = i;
+      pushChartPoint();
+    }
+
+    // =========================================================
+    // 6. MAIN ANIMATION LOOP
+    // =========================================================
+    let lastTs = performance.now();
+    function loop(ts) {
+      const rawDt = Math.min(0.05, (ts - lastTs) / 1000);
+      lastTs = ts;
+
+      if (!state.paused) {
+        state.time += rawDt * state.speed;
+        computePhysiology();
+        // Smoothly interpolate stomatal opening/closing
+        state.aperture += (state.targetAperture - state.aperture) * Math.min(1, rawDt * 4.5);
+        updateParticles(canvasW, canvasH, rawDt);
+        updateTelemetryUI();
+
+        chartTimer += rawDt;
+        if (chartTimer >= 0.75) {
+          chartTimer = 0;
+          pushChartPoint();
+        }
+      }
+
+      if (state.viewMode === 'surface') {
+        drawSurfaceView(canvasW, canvasH);
+      } else {
+        drawCrossSectionView(canvasW, canvasH);
+      }
+
+      requestAnimationFrame(loop);
+    }
+
+    // =========================================================
+    // 7. EVENT LISTENERS (CONTROLS, PRESETS, TABS)
+    // =========================================================
+    const sliderLight = document.getElementById('sliderLight');
+    const sliderWater = document.getElementById('sliderWater');
+    const sliderTemp = document.getElementById('sliderTemp');
+    const valLight = document.getElementById('valLight');
+    const valWater = document.getElementById('valWater');
+    const valTemp = document.getElementById('valTemp');
+    const presetButtons = document.querySelectorAll('.preset-btn');
+
+    function clearPresetHighlight() {
+      presetButtons.forEach((b) => {
+        b.classList.remove('border-emerald-500', 'bg-emerald-50');
+        b.classList.add('border-slate-200', 'bg-white');
+      });
+    }
+
+    function syncSlidersFromState() {
+      sliderLight.value = state.light;
+      sliderWater.value = state.water;
+      sliderTemp.value = state.temp;
+      valLight.textContent = state.light + '%';
+      valWater.textContent = state.water + '%';
+      valTemp.textContent = state.temp + '°C';
+      computePhysiology();
+      updateTelemetryUI();
+    }
+
+    sliderLight.addEventListener('input', () => {
+      state.light = Number(sliderLight.value);
+      valLight.textContent = state.light + '%';
+      clearPresetHighlight();
+      computePhysiology();
+      updateTelemetryUI();
+    });
+
+    sliderWater.addEventListener('input', () => {
+      state.water = Number(sliderWater.value);
+      valWater.textContent = state.water + '%';
+      clearPresetHighlight();
+      computePhysiology();
+      updateTelemetryUI();
+    });
+
+    sliderTemp.addEventListener('input', () => {
+      state.temp = Number(sliderTemp.value);
+      valTemp.textContent = state.temp + '°C';
+      clearPresetHighlight();
+      computePhysiology();
+      updateTelemetryUI();
+    });
+
+    presetButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = btn.getAttribute('data-preset');
+        const p = PRESETS[key];
+        if (!p) return;
+        state.light = p.light;
+        state.water = p.water;
+        state.temp = p.temp;
+        clearPresetHighlight();
+        btn.classList.remove('border-slate-200', 'bg-white');
+        btn.classList.add('border-emerald-500', 'bg-emerald-50');
+        syncSlidersFromState();
+      });
+    });
+
+    // View mode buttons
+    const btnViewSurface = document.getElementById('btnViewSurface');
+    const btnViewCross = document.getElementById('btnViewCross');
+
+    function setViewMode(mode) {
+      state.viewMode = mode;
+      particles.length = 0; // reset particles cleanly for new geometry
+      if (mode === 'surface') {
+        btnViewSurface.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-white text-emerald-700 shadow-sm transition';
+        btnViewCross.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition';
+      } else {
+        btnViewCross.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-white text-emerald-700 shadow-sm transition';
+        btnViewSurface.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition';
+      }
+    }
+    btnViewSurface.addEventListener('click', () => setViewMode('surface'));
+    btnViewCross.addEventListener('click', () => setViewMode('cross'));
+
+    // Labels toggle
+    document.getElementById('chkLabels').addEventListener('change', (e) => {
+      state.showLabels = e.target.checked;
+    });
+
+    // Speed toggle
+    const speeds = [0.5, 1, 2];
+    let speedIdx = 1;
+    const btnSpeed = document.getElementById('btnSpeed');
+    btnSpeed.addEventListener('click', () => {
+      speedIdx = (speedIdx + 1) % speeds.length;
+      state.speed = speeds[speedIdx];
+      btnSpeed.textContent = `Tốc độ: ${state.speed}x`;
+    });
+
+    // Play/Pause
+    const btnPlayPause = document.getElementById('btnPlayPause');
+    const playPauseIcon = document.getElementById('playPauseIcon');
+    const playPauseText = document.getElementById('playPauseText');
+    btnPlayPause.addEventListener('click', () => {
+      state.paused = !state.paused;
+      playPauseIcon.textContent = state.paused ? '▶' : '⏸';
+      playPauseText.textContent = state.paused ? 'Tiếp tục' : 'Tạm dừng';
+    });
+
+    // Reset Chart
+    document.getElementById('btnResetChart').addEventListener('click', () => {
+      chartLabels.length = 0;
+      chartAperture.length = 0;
+      chartCO2.length = 0;
+      chartH2O.length = 0;
+      pushChartPoint();
+    });
+
+    // =========================================================
+    // 8. QUICK QUIZ MODULE
+    // =========================================================
+    const QUIZ_DATA = [
+      {
+        q: '1. Đặc điểm cấu tạo nào của hai tế bào khí khổng giúp khe khí khổng có thể mở rộng khi no nước?',
+        options: [
+          'Thành trong dày và thành ngoài mỏng',
+          'Thành trong mỏng và thành ngoài dày',
+          'Cả thành trong và thành ngoài đều dày như nhau',
+          'Không có không bào bên trong tế bào'
+        ],
+        correct: 0,
+        explain: 'Khi tế bào khí khổng hút nước trương lên, thành ngoài mỏng căng giãn mạnh hơn thành trong dày, kéo thành trong uốn cong ra ngoài làm mở lỗ khí.'
+      },
+      {
+        q: '2. Vào ban ngày có ánh sáng và đủ nước, chiều khuếch tán chủ đạo của khí CO₂ và O₂ qua khí khổng là gì?',
+        options: [
+          'O₂ đi vào lá, CO₂ đi ra ngoài không khí',
+          'CO₂ đi vào lá, O₂ và hơi nước đi ra ngoài không khí',
+          'Cả CO₂ và O₂ đều chỉ đi vào lá',
+          'Khí khổng đóng kín nên không có khí nào di chuyển'
+        ],
+        correct: 1,
+        explain: 'Ban ngày quang hợp diễn ra mạnh hơn hô hấp nên lá hấp thụ CO₂ từ không khí vào, đồng thời giải phóng O₂ và hơi nước ra ngoài.'
+      },
+      {
+        q: '3. Điều gì xảy ra với khí khổng khi trời nắng gắt nhưng đất bị khô hạn (thiếu nước)?',
+        options: [
+          'Khí khổng mở rộng tối đa để đón nắng',
+          'Khí khổng đóng lại do tế bào mất sức trương nước',
+          'Lượng hơi nước thoát ra tăng vọt không kiểm soát',
+          'Tế bào khí khổng biến mất khỏi biểu bì lá'
+        ],
+        correct: 1,
+        explain: 'Khi thiếu nước, tế bào khí khổng bị mất nước và xẹp xuống làm đóng khe khí khổng, giúp cây tự vệ chống héo.'
+      },
+      {
+        q: '4. Khí khổng thực hiện đồng thời hai chức năng sinh lý quan trọng nào sau đây?',
+        options: [
+          'Hút nước từ không khí và quang hợp thay cho rễ',
+          'Trao đổi khí (CO₂, O₂) và thoát hơi nước',
+          'Vận chuyển chất hữu cơ và bảo vệ thân cây',
+          'Dự trữ tinh bột và tổng hợp muối khoáng'
+        ],
+        correct: 1,
+        explain: 'Khí khổng là "cánh cửa" chính giúp lá trao đổi khí CO₂, O₂ với môi trường đồng thời thực hiện quá trình thoát hơi nước.'
+      }
+    ];
+
+    const quizAnswers = new Array(QUIZ_DATA.length).fill(null);
+    const quizContainer = document.getElementById('quizContainer');
+    const quizScoreBadge = document.getElementById('quizScoreBadge');
+
+    function renderQuiz() {
+      let score = 0;
+      quizContainer.innerHTML = '';
+      QUIZ_DATA.forEach((item, qIdx) => {
+        const chosen = quizAnswers[qIdx];
+        if (chosen === item.correct) score++;
+
+        const card = document.createElement('div');
+        card.className = 'p-4 rounded-xl border border-slate-200 bg-slate-50/60 space-y-3';
+
+        const title = document.createElement('p');
+        title.className = 'text-sm font-bold text-slate-900';
+        title.textContent = item.q;
+        card.appendChild(title);
+
+        const optsWrap = document.createElement('div');
+        optsWrap.className = 'grid grid-cols-1 gap-2';
+
+        item.options.forEach((optText, oIdx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          let style = 'bg-white border-slate-200 text-slate-700 hover:border-emerald-400 hover:bg-emerald-50/40';
+          if (chosen !== null) {
+            if (oIdx === item.correct) {
+              style = 'bg-emerald-50 border-emerald-500 text-emerald-900 font-semibold';
+            } else if (oIdx === chosen) {
+              style = 'bg-rose-50 border-rose-400 text-rose-900';
+            } else {
+              style = 'bg-white/70 border-slate-200 text-slate-400';
+            }
+          }
+          btn.className = `text-left text-xs sm:text-sm px-3.5 py-2.5 rounded-xl border transition ${style}`;
+          btn.textContent = `${String.fromCharCode(65 + oIdx)}. ${optText}`;
+          btn.addEventListener('click', () => {
+            quizAnswers[qIdx] = oIdx;
+            renderQuiz();
+          });
+          optsWrap.appendChild(btn);
+        });
+
+        card.appendChild(optsWrap);
+
+        if (chosen !== null) {
+          const fb = document.createElement('div');
+          const isRight = chosen === item.correct;
+          fb.className = `text-xs p-3 rounded-lg ${isRight ? 'bg-emerald-100/80 text-emerald-900' : 'bg-amber-50 text-amber-900 border border-amber-200'}`;
+          fb.innerHTML = `<strong>${isRight ? '✅ Chính xác!' : '❌ Chưa đúng.'}</strong> ${item.explain}`;
+          card.appendChild(fb);
+        }
+
+        quizContainer.appendChild(card);
+      });
+      quizScoreBadge.textContent = `Điểm: ${score} / ${QUIZ_DATA.length}`;
+    }
+
+    document.getElementById('btnResetQuiz').addEventListener('click', () => {
+      quizAnswers.fill(null);
+      renderQuiz();
+    });
+
+    // Main Tabs
+    const btnTabSim = document.getElementById('btnTabSim');
+    const btnTabQuiz = document.getElementById('btnTabQuiz');
+    const viewSimulator = document.getElementById('viewSimulator');
+    const viewQuiz = document.getElementById('viewQuiz');
+
+    btnTabSim.addEventListener('click', () => {
+      viewSimulator.classList.remove('hidden');
+      viewQuiz.classList.add('hidden');
+      btnTabSim.className = 'px-3.5 py-1.5 rounded-lg text-sm font-semibold bg-emerald-600 text-white shadow-sm transition';
+      btnTabQuiz.className = 'px-3.5 py-1.5 rounded-lg text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+      resizeCanvas();
+    });
+
+    btnTabQuiz.addEventListener('click', () => {
+      viewSimulator.classList.add('hidden');
+      viewQuiz.classList.remove('hidden');
+      btnTabQuiz.className = 'px-3.5 py-1.5 rounded-lg text-sm font-semibold bg-emerald-600 text-white shadow-sm transition';
+      btnTabSim.className = 'px-3.5 py-1.5 rounded-lg text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+    });
+
+    // Init
+    window.addEventListener('resize', resizeCanvas);
+    window.onload = () => {
+      resizeCanvas();
+      renderQuiz();
+      syncSlidersFromState();
+      // Pre-populate a few particles so stage looks alive immediately
+      for (let i = 0; i < 18; i++) {
+        spawnParticle(canvasW, canvasH);
+      }
+      requestAnimationFrame(loop);
+    };
+  </script>
+</body>
+</html>
